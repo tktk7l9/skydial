@@ -1,4 +1,4 @@
-import { dayFraction, dayStartFor } from "./dayWindow";
+import { calendarYear, dayFraction, dayStartFor } from "./dayWindow";
 
 describe("dayWindow", () => {
   it("manual offset: midnight of the shifted calendar day", () => {
@@ -28,6 +28,14 @@ describe("dayWindow", () => {
     expect(start.getMinutes()).toBe(0);
     expect(instant.getTime() - start.getTime()).toBeGreaterThanOrEqual(0);
     expect(instant.getTime() - start.getTime()).toBeLessThan(86_400_000);
+  });
+
+  it("the calendar year follows the chosen clock, not UTC", () => {
+    // 2026-12-31T15:00Z is already 2027 in Japan, and 2027-01-01T04:00Z still 2026 in New York.
+    expect(calendarYear(new Date("2026-12-31T15:00:00Z"), 540)).toBe(2027);
+    expect(calendarYear(new Date("2026-12-31T14:59:00Z"), 540)).toBe(2026);
+    expect(calendarYear(new Date("2027-01-01T04:00:00Z"), -300)).toBe(2026);
+    expect(calendarYear(new Date(2027, 0, 1), null)).toBe(2027);
   });
 
   it("dayFraction is 0 at midnight and ~0.5 at local noon", () => {

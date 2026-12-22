@@ -77,8 +77,12 @@ export function moonPhase(date: Date): MoonPhase {
   };
 }
 
-/** Unicode moon glyph for the phase (northern-hemisphere orientation). */
-export function moonGlyph(name: MoonPhaseName): string {
+/**
+ * Unicode moon glyph for the phase. The glyphs are drawn as seen from the north;
+ * from the southern hemisphere the disk is upside down, so the lit side swaps
+ * and the glyph of the mirrored phase is the one that looks right.
+ */
+export function moonGlyph(name: MoonPhaseName, southern = false): string {
   const glyphs: Record<MoonPhaseName, string> = {
     new: "\u{1F311}",
     waxingCrescent: "\u{1F312}",
@@ -89,5 +93,13 @@ export function moonGlyph(name: MoonPhaseName): string {
     lastQuarter: "\u{1F317}",
     waningCrescent: "\u{1F318}",
   };
-  return glyphs[name];
+  const mirrored: Partial<Record<MoonPhaseName, MoonPhaseName>> = {
+    waxingCrescent: "waningCrescent",
+    firstQuarter: "lastQuarter",
+    waxingGibbous: "waningGibbous",
+    waningGibbous: "waxingGibbous",
+    lastQuarter: "firstQuarter",
+    waningCrescent: "waxingCrescent",
+  };
+  return glyphs[(southern && mirrored[name]) || name];
 }

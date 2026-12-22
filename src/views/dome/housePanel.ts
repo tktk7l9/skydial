@@ -2,7 +2,7 @@
 // summer solstice / the winter solstice, computed on demand and cached.
 
 import { solsticeInstant } from "../../astro/phaseevents";
-import { dayStartFor } from "../../state/dayWindow";
+import { calendarYear, dayStartFor } from "../../state/dayWindow";
 import { encodeHouse } from "../../sunsim/houseCodec";
 import { simulateDay } from "../../sunsim/simulate";
 import type { HouseDayResult } from "../../sunsim/simulate";
@@ -66,8 +66,7 @@ export function openHousePanel(ctx: AppCtx, time: Date): void {
   function scenarioDayStart(s: Scenario): Date {
     const state = ctx.store.get();
     if (s === "today") return dayStartFor(time, state.utcOffsetMin);
-    const year = dayStartFor(time, state.utcOffsetMin).getFullYear();
-    const instant = solsticeInstant(year, s);
+    const instant = solsticeInstant(calendarYear(time, state.utcOffsetMin), s);
     return dayStartFor(instant, state.utcOffsetMin);
   }
 
