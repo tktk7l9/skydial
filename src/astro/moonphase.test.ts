@@ -61,6 +61,14 @@ describe("moonphase", () => {
     expect(seen.size).toBe(8);
   });
 
+  it("mirrors the glyph for the southern hemisphere", () => {
+    expect(moonGlyph("firstQuarter")).toBe("\u{1F313}");
+    expect(moonGlyph("firstQuarter", true)).toBe("\u{1F317}");
+    expect(moonGlyph("waningCrescent", true)).toBe("\u{1F312}");
+    expect(moonGlyph("full", true)).toBe(moonGlyph("full"));
+    expect(moonGlyph("new", true)).toBe(moonGlyph("new"));
+  });
+
   it("elongation and phase angle are complementary at the extremes", () => {
     const full = moonPhase(new Date(USNO_MOON_PHASES.full));
     expect(Math.abs(full.elongation - 180)).toBeLessThan(10);

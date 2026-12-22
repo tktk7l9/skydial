@@ -16,6 +16,16 @@ export function dayStartFor(instant: Date, utcOffsetMin: number | null): Date {
   return new Date(utcMidnight - utcOffsetMin * 60_000);
 }
 
+/**
+ * Calendar year of `instant` on the same clock as the day window. The UTC year
+ * of a day start is one behind on January 1 east of Greenwich.
+ */
+export function calendarYear(instant: Date, utcOffsetMin: number | null): number {
+  return utcOffsetMin === null
+    ? instant.getFullYear()
+    : new Date(instant.getTime() + utcOffsetMin * 60_000).getUTCFullYear();
+}
+
 /** Fraction [0,1) of `instant` through its day window. */
 export function dayFraction(instant: Date, utcOffsetMin: number | null): number {
   const start = dayStartFor(instant, utcOffsetMin).getTime();

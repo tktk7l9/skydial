@@ -120,6 +120,22 @@ describe("dashboard", () => {
     expect(ctx.store.get().time!.getTime()).toBeGreaterThan(full - 30 * 86_400_000);
   });
 
+  it("on January 1 in Japan the solstice buttons stay in the new year", async () => {
+    // 00:30 on 2027-01-01 in Japan is still 2026 in UTC
+    const { ctx } = mount({ time: new Date("2026-12-31T15:30:00Z"), location: TOKYO });
+    await userEvent.click(screen.getByRole("button", { name: "夏至" }));
+    expect(ctx.store.get().time?.toISOString()).toBe("2027-06-20T15:30:00.000Z");
+  });
+
+  it("draws the moon the other way round in the southern hemisphere", () => {
+    // 2026-06-21 is the first quarter
+    const time = new Date("2026-06-21T21:55:00Z");
+    mount({ time, location: TOKYO });
+    expect(document.querySelector(".body-card.moon .body-name")).toHaveTextContent("🌓");
+    mount({ time, location: { lat: -33.87, lng: 151.21 } });
+    expect(document.querySelector(".body-card.moon .body-name")).toHaveTextContent("🌗");
+  });
+
   it("steps a day back or forward at the same clock time (SHIG 20, 22)", async () => {
     const { ctx } = mount({ time: new Date("2026-03-10T03:00:00Z"), location: TOKYO });
     await userEvent.click(screen.getByRole("button", { name: "翌日" }));

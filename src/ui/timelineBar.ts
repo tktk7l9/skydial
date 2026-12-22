@@ -1,6 +1,11 @@
 // The day timeline: layered horizontal bands for night → twilights → day,
 // with golden/blue hour overlays and a "now" marker.
 
+import {
+  ASTRONOMICAL_TWILIGHT_ALTITUDE,
+  CIVIL_TWILIGHT_ALTITUDE,
+  NAUTICAL_TWILIGHT_ALTITUDE,
+} from "../astro/events";
 import type { SunDayEvents } from "../astro/events";
 import type { Interval } from "../astro/types";
 import { el } from "./dom";
@@ -37,35 +42,34 @@ export function buildTimeline(
   const bar = el("div", { class: "timeline" });
   bar.append(seg(0, 1, COLORS.night));
 
-  // Twilight bands, widest (astro) first so narrower ones layer on top.
-  const layer = (dawn: Date | null, dusk: Date | null, color: string): void => {
-    const from = dawn === null ? 0 : frac(dayStart, dawn);
-    const to = dusk === null ? 1 : frac(dayStart, dusk);
-    // Both absent means the band never occurs (e.g. polar night daytime) —
-    // but absent dawn with a present dusk (or vice versa) still spans the edge.
-    if (dawn === null && dusk === null) return;
-    bar.append(seg(from, to, color));
-  };
-  layer(events.astronomicalDawn, events.astronomicalDusk, COLORS.astro);
-  layer(events.nauticalDawn, events.nauticalDusk, COLORS.nautical);
-  layer(events.civilDawn, events.civilDusk, COLORS.civil);
-
-  if (events.riseSet.kind === "alwaysUp") {
-    bar.append(seg(0, 1, COLORS.day));
-  } else if (events.riseSet.kind === "normal") {
-    const { rise, set } = events.riseSet;
-    if (rise !== null || set !== null) {
-      const from = rise === null ? 0 : frac(dayStart, rise);
-      const to = set === null ? 1 : frac(dayStart, set);
-      if (to > from) {
-        bar.append(seg(from, to, COLORS.day));
-      } else {
-        // Sun already up at midnight: day spans both edges.
-        bar.append(seg(0, to, COLORS.day));
-        bar.append(seg(from, 1, COLORS.day));
-      }
+  /** The part of the day between an upward and a downward crossing. */
+  const layer = (up: Date | null, down: Date | null, color: string): void => {
+    const from = up === null ? 0 : frac(dayStart, up);
+    const to = down === null ? 1 : frac(dayStart, down);
+    if (to > from) {
+      bar.append(seg(from, to, color));
+    } else {
+      // Down before up: the sun was already above the line at midnight, so the
+      // band touches both edges.
+      bar.append(seg(0, to, color));
+      bar.append(seg(from, 1, color));
     }
-  }
+  };
+
+  // Twilight bands, widest (astro) first so narrower ones layer on top.
+  const twilight = (dawn: Date | null, dusk: Date | null, altitude: number, color: string): void => {
+    // Without a crossing the sun stays on one side of the line all day: above it on
+    // the white nights of summer (London never leaves astronomical twilight in June),
+    // below it in the polar night. Noon tells which.
+    if (dawn === null && dusk === null && events.solarNoon.altitude < altitude) return;
+    layer(dawn, dusk, color);
+  };
+  twilight(events.astronomicalDawn, events.astronomicalDusk, ASTRONOMICAL_TWILIGHT_ALTITUDE, COLORS.astro);
+  twilight(events.nauticalDawn, events.nauticalDusk, NAUTICAL_TWILIGHT_ALTITUDE, COLORS.nautical);
+  twilight(events.civilDawn, events.civilDusk, CIVIL_TWILIGHT_ALTITUDE, COLORS.civil);
+
+  if (events.riseSet.kind === "alwaysUp") layer(null, null, COLORS.day);
+  else if (events.riseSet.kind === "normal") layer(events.riseSet.rise, events.riseSet.set, COLORS.day);
 
   for (const iv of golden) {
     bar.append(seg(frac(dayStart, iv.start), frac(dayStart, iv.end), COLORS.golden));

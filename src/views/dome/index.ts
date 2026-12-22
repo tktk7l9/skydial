@@ -5,7 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { moonPosition } from "../../astro/lunar";
 import { sunPosition } from "../../astro/solar";
 import type { GeoLocation } from "../../astro/types";
-import { dayStartFor } from "../../state/dayWindow";
+import { calendarYear, dayStartFor } from "../../state/dayWindow";
 import type { AppState } from "../../state/appState";
 import type { AppCtx, View } from "../../app";
 import { el } from "../../ui/dom";
@@ -124,7 +124,7 @@ export function createDomeView(ctx: AppCtx): View {
   let houseLayer: HouseLayer | null = null;
   let houseKey = "";
 
-  function rebuildPaths(dayStart: Date, loc: GeoLocation): void {
+  function rebuildPaths(dayStart: Date, loc: GeoLocation, year: number): void {
     if (pathGroup !== null) {
       scene.remove(pathGroup);
       disposeGroup(pathGroup);
@@ -144,7 +144,6 @@ export function createDomeView(ctx: AppCtx): View {
       label.position.copy(position.clone().multiplyScalar(1.06));
       pathGroup.add(label);
     }
-    const year = dayStart.getUTCFullYear();
     const { jun, dec } = solsticeDates(year);
     pathGroup.add(buildDayPath(sunPos, jun, loc, { color: SOLSTICE_JUN, dashed: true, stepMinutes: 15 }));
     pathGroup.add(buildDayPath(sunPos, dec, loc, { color: SOLSTICE_DEC, dashed: true, stepMinutes: 15 }));
@@ -222,7 +221,7 @@ export function createDomeView(ctx: AppCtx): View {
       const key = `${dayStart.getTime()}:${s.location.lat.toFixed(3)}:${s.location.lng.toFixed(3)}`;
       if (key !== pathKey) {
         pathKey = key;
-        rebuildPaths(dayStart, s.location);
+        rebuildPaths(dayStart, s.location, calendarYear(time, s.utcOffsetMin));
         const today = dayStartFor(new Date(), s.utcOffsetMin).getTime();
         renderLegend(
           dayStart.getTime() === today ? ctx.tr("domeToday") : ctx.fmtShortDate(time),

@@ -15,7 +15,7 @@ import {
 import { sunPosition } from "../astro/solar";
 import { tand } from "../astro/angles";
 import type { GeoLocation, Interval } from "../astro/types";
-import { dayStartFor } from "../state/dayWindow";
+import { calendarYear, dayStartFor } from "../state/dayWindow";
 import type { AppState } from "../state/appState";
 import type { MsgKey } from "../i18n/keys";
 import type { AppCtx } from "../app";
@@ -142,6 +142,7 @@ export function createDashboard(ctx: AppCtx): {
     const sun = sunPosition(time, loc);
     const moon = moonPosition(time, loc);
     const phase = moonPhase(time);
+    const glyph = moonGlyph(phase.name, loc.lat < 0);
     const fmtT = (d: Date | null): string => (d === null ? ctx.tr("noEvent") : ctx.fmtTime(d));
 
     clear(content);
@@ -178,7 +179,7 @@ export function createDashboard(ctx: AppCtx): {
         "div",
         { class: "body-name" },
         el("span", { class: "dot" }),
-        el("span", {}, `${ctx.tr("moon")} ${moonGlyph(phase.name)}`),
+        el("span", {}, `${ctx.tr("moon")} ${glyph}`),
       ),
       el("div", { class: "big" }, ctx.fmtDeg(moon.azimuth)),
       el(
@@ -224,7 +225,7 @@ export function createDashboard(ctx: AppCtx): {
         { type: "button", class: "pill", onclick: () => ctx.store.set({ time: jump() }) },
         label,
       );
-    const year = day.dayStart.getUTCFullYear();
+    const year = calendarYear(time, s.utcOffsetMin);
     // "Tomorrow's sunset" is the most common question after today's, so a
     // day step sits first, ahead of the seasonal jumps (SHIG 20, 22). The
     // step goes through the neighbouring day's noon so a DST change in the
@@ -302,7 +303,7 @@ export function createDashboard(ctx: AppCtx): {
       ),
       timeRow(ctx.tr("illumination"), ctx.fmtPct(phase.illumination)),
       timeRow(
-        `${moonGlyph(phase.name)}`,
+        glyph,
         ctx.tr(ctx.phaseKey(phase.name)),
         "range",
       ),
