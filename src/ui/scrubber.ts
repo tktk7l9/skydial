@@ -8,6 +8,7 @@
 
 import type { AppState } from "../state/appState";
 import { effectiveTime } from "../state/appState";
+import { storage } from "../state/storage";
 import type { AppCtx } from "../app";
 import { el } from "./dom";
 
@@ -15,22 +16,6 @@ const MS_PER_PX = 3 * 60 * 1000;
 const PX_PER_HOUR = 3_600_000 / MS_PER_PX;
 const TICK_HOURS = [2, 6, 10] as const;
 const HINT_KEY = "skydial:scrub-hinted";
-
-function readHinted(): boolean {
-  try {
-    return localStorage.getItem(HINT_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeHinted(): void {
-  try {
-    localStorage.setItem(HINT_KEY, "1");
-  } catch {
-    // Storage may be unavailable (private mode); the hint just shows again.
-  }
-}
 
 export function createScrubber(ctx: AppCtx): {
   root: HTMLElement;
@@ -100,7 +85,7 @@ export function createScrubber(ctx: AppCtx): {
     }
   }
   const hint = el("div", { class: "track-hint" }, ctx.tr("scrubFirstHint"));
-  hint.hidden = readHinted();
+  hint.hidden = storage.getItem(HINT_KEY) === "1";
   // The hint covers the track; its labels come in once it is dismissed.
   labels.hidden = !hint.hidden;
 
@@ -142,7 +127,7 @@ export function createScrubber(ctx: AppCtx): {
     if (!hint.hidden) {
       hint.hidden = true;
       labels.hidden = false;
-      writeHinted();
+      storage.setItem(HINT_KEY, "1");
       layoutTicks();
     }
   });

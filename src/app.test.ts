@@ -207,6 +207,21 @@ describe("app shell", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "ダーク" })).toHaveClass("active");
   });
 
+  it("starts and keeps the choices of this visit when the browser blocks site data", async () => {
+    const blocked = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    boot("?tab=dome");
+    await flushLazy();
+    lazy.ctx!.setTheme("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    boot("?tab=dome");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    blocked.mockRestore();
+    lazy.ctx!.setTheme("auto"); // saved again, so nothing of this test stays behind
+    expect(localStorage.getItem("skydial:theme")).toBe("auto");
+  });
+
   it("restores a saved, named location", () => {
     localStorage.setItem("skydial:location", JSON.stringify({ lat: 34.99, lng: 135.76 }));
     localStorage.setItem("skydial:location-name", "自宅");
