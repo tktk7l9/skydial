@@ -26,6 +26,7 @@ import {
   saveLocationName,
 } from "./state/geolocation";
 import { autoUtcOffsetMin, deviceUtcOffsetMin } from "./state/tzEstimate";
+import { storage } from "./state/storage";
 import { decodeUrlState, encodeUrlState } from "./state/urlState";
 import type { GeoLocation } from "./astro/types";
 import { hideHouse, houseToShow, loadVisibleHouse, saveHouse } from "./state/housePrefs";
@@ -102,19 +103,19 @@ export interface AppOptions {
 export function startApp(root: HTMLElement, options: AppOptions = {}): void {
   const reload = options.reload ?? ((): void => location.reload());
   // ----- Initial state: defaults ← localStorage ← URL -----
-  const locale = detectLocale(navigator.language, localStorage.getItem(LS.locale));
+  const locale = detectLocale(navigator.language, storage.getItem(LS.locale));
   const initial: AppState = { ...defaultState(locale) };
-  const storedTheme = localStorage.getItem(LS.theme);
+  const storedTheme = storage.getItem(LS.theme);
   if (storedTheme === "light" || storedTheme === "dark") initial.theme = storedTheme;
-  const storedTiles = localStorage.getItem(LS.tiles);
+  const storedTiles = storage.getItem(LS.tiles);
   if (storedTiles === "gsi") initial.tiles = "gsi";
-  const saved = loadSavedLocation(localStorage);
+  const saved = loadSavedLocation(storage);
   if (saved !== null) {
     initial.location = saved;
     initial.locationSource = "manual";
-    initial.locationName = loadLocationName(localStorage);
+    initial.locationName = loadLocationName(storage);
   }
-  initial.house = loadVisibleHouse(localStorage);
+  initial.house = loadVisibleHouse(storage);
   const fromUrl = decodeUrlState(location.search);
   if (fromUrl.location) {
     initial.location = fromUrl.location;
@@ -147,21 +148,21 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): void {
     fmtDur: (ms) => formatDuration(ms, store.get().locale),
     fmtPct: (v) => formatPercent(v, store.get().locale),
     setLocale: (l) => {
-      localStorage.setItem(LS.locale, l);
+      storage.setItem(LS.locale, l);
       store.set({ locale: l });
     },
     setTheme: (v) => {
-      localStorage.setItem(LS.theme, v);
+      storage.setItem(LS.theme, v);
       store.set({ theme: v });
     },
     setTiles: (v) => {
-      localStorage.setItem(LS.tiles, v);
+      storage.setItem(LS.tiles, v);
       store.set({ tiles: v });
     },
     setLocation: (loc, source) => {
-      saveLocation(localStorage, loc);
+      saveLocation(storage, loc);
       // A name belongs to the place it was given to.
-      saveLocationName(localStorage, null);
+      saveLocationName(storage, null);
       store.set({
         location: loc,
         locationSource: source,
@@ -171,27 +172,27 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): void {
     },
     restoreLocation: (snap) => {
       if (snap.locationSource === "default") {
-        clearSavedLocation(localStorage);
+        clearSavedLocation(storage);
       } else {
-        saveLocation(localStorage, snap.location);
-        saveLocationName(localStorage, snap.locationName);
+        saveLocation(storage, snap.location);
+        saveLocationName(storage, snap.locationName);
       }
       store.set({ ...snap });
     },
     setLocationName: (raw) => {
-      store.set(nameLocation(localStorage, store.get(), raw));
+      store.set(nameLocation(storage, store.get(), raw));
     },
     setHouse: (house) => {
-      saveHouse(localStorage, house);
+      saveHouse(storage, house);
       lastHiddenHouse = null;
       store.set({ house });
     },
     toggleHouse: () => {
       const current = store.get().house;
       if (current === null) {
-        ctx.setHouse(houseToShow(localStorage, lastHiddenHouse));
+        ctx.setHouse(houseToShow(storage, lastHiddenHouse));
       } else {
-        hideHouse(localStorage);
+        hideHouse(storage);
         lastHiddenHouse = current;
         store.set({ house: null });
       }
