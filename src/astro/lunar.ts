@@ -1,7 +1,6 @@
-// Lunar position (Meeus "Astronomical Algorithms" ch.47, truncated series).
-// The dominant periodic terms are kept — worst-case error stays within ~0.05°
-// in longitude/latitude (validated against example 47.a and USNO rise/set),
-// comfortably inside this app's 0.3° target.
+// Lunar position (Meeus "Astronomical Algorithms" ch.47, all 60 + 60 periodic
+// terms). Validated against example 47.a, USNO rise/set and Astronomy Engine.
+// The small terms matter for eclipses, where 0.01° moves a contact by a minute.
 
 import { asind, cosd, normalizeDeg, sind } from "./angles";
 import { eclipticToEquatorial, equatorialToHorizontal, meanObliquity, refraction } from "./coords";
@@ -10,7 +9,7 @@ import { lmst } from "./sidereal";
 import type { Equatorial, GeoLocation } from "./types";
 
 // Periodic terms for longitude (Σl, 1e-6 deg) and distance (Σr, 1e-3 km):
-// [D, M, M', F, sinCoeff(l), cosCoeff(r)] — Meeus table 47.A (leading terms).
+// [D, M, M', F, sinCoeff(l), cosCoeff(r)] — Meeus table 47.A.
 const LR_TERMS: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
   [0, 0, 1, 0, 6288774, -20905355],
   [2, 0, -1, 0, 1274027, -3699111],
@@ -44,9 +43,37 @@ const LR_TERMS: ReadonlyArray<readonly [number, number, number, number, number, 
   [2, -1, -2, 0, 2390, 10056],
   [1, 0, 1, 0, -2348, 6322],
   [2, -2, 0, 0, 2236, -9884],
+  [0, 1, 2, 0, -2120, 5751],
+  [0, 2, 0, 0, -2069, 0],
+  [2, -2, -1, 0, 2048, -4950],
+  [2, 0, 1, -2, -1773, 4130],
+  [2, 0, 0, 2, -1595, 0],
+  [4, -1, -1, 0, 1215, -3958],
+  [0, 0, 2, 2, -1110, 0],
+  [3, 0, -1, 0, -892, 3258],
+  [2, 1, 1, 0, -810, 2616],
+  [4, -1, -2, 0, 759, -1897],
+  [0, 2, -1, 0, -713, -2117],
+  [2, 2, -1, 0, -700, 2354],
+  [2, 1, -2, 0, 691, 0],
+  [2, -1, 0, -2, 596, 0],
+  [4, 0, 1, 0, 549, -1423],
+  [0, 0, 4, 0, 537, -1117],
+  [4, -1, 0, 0, 520, -1571],
+  [1, 0, -2, 0, -487, -1739],
+  [2, 1, 0, -2, -399, 0],
+  [0, 0, 2, -2, -381, -4421],
+  [1, 1, 1, 0, 351, 0],
+  [3, 0, -2, 0, -340, 0],
+  [4, 0, -3, 0, 330, 0],
+  [2, -1, 2, 0, 327, 0],
+  [0, 2, 1, 0, -323, 1165],
+  [1, 1, -1, 0, 299, 0],
+  [2, 0, 3, 0, 294, 0],
+  [2, 0, -1, -2, 0, 8752],
 ];
 
-// Periodic terms for latitude (Σb, 1e-6 deg): [D, M, M', F, sinCoeff].
+// Periodic terms for latitude (Σb, 1e-6 deg): [D, M, M', F, sinCoeff] — Meeus table 47.B.
 const B_TERMS: ReadonlyArray<readonly [number, number, number, number, number]> = [
   [0, 0, 0, 1, 5128122],
   [0, 0, 1, 1, 280602],
@@ -68,10 +95,50 @@ const B_TERMS: ReadonlyArray<readonly [number, number, number, number, number]> 
   [0, 1, -1, -1, -1870],
   [4, 0, -1, -1, 1828],
   [0, 1, 0, 1, -1794],
+  [0, 0, 0, 3, -1749],
+  [0, 1, -1, 1, -1565],
+  [1, 0, 0, 1, -1491],
+  [0, 1, 1, 1, -1475],
+  [0, 1, 1, -1, -1410],
+  [0, 1, 0, -1, -1344],
+  [1, 0, 0, -1, -1335],
+  [0, 0, 3, 1, 1107],
+  [4, 0, 0, -1, 1021],
+  [4, 0, -1, 1, 833],
+  [0, 0, 1, -3, 777],
+  [4, 0, -2, 1, 671],
+  [2, 0, 0, -3, 607],
+  [2, 0, 2, -1, 596],
+  [2, -1, 1, -1, 491],
+  [2, 0, -2, 1, -451],
+  [0, 0, 3, -1, 439],
+  [2, 0, 2, 1, 422],
+  [2, 0, -3, -1, 421],
+  [2, 1, -1, 1, -366],
+  [2, 1, 0, 1, -351],
+  [4, 0, 0, 1, 331],
+  [2, -1, 1, 1, 315],
+  [2, -2, 0, -1, 302],
+  [0, 0, 1, 3, -283],
+  [2, 1, 1, -1, -229],
+  [1, 1, 0, -1, 223],
+  [1, 1, 0, 1, 223],
+  [0, 1, -2, -1, -220],
+  [2, 1, -1, -1, -220],
+  [1, 0, 1, 1, -185],
+  [2, -1, -2, -1, 181],
+  [0, 1, 2, 1, -177],
+  [4, 0, -2, -1, 176],
+  [4, -1, -1, -1, 166],
+  [1, 0, 1, -1, -164],
+  [4, 0, 1, -1, 132],
+  [1, 0, -1, -1, -119],
+  [4, -1, 0, -1, 115],
+  [2, -2, 0, 1, 107],
 ];
 
 export interface MoonEphemeris {
-  /** Geocentric ecliptic longitude/latitude, degrees. */
+  /** Geocentric apparent ecliptic longitude/latitude, degrees. */
   lambda: number;
   beta: number;
   distanceKm: number;
@@ -133,7 +200,7 @@ export function moonEphemeris(jde: number): MoonEphemeris {
   let sumB = 0;
   for (const [d, m, mp, f, sb] of B_TERMS) {
     const arg = d * D + m * M + mp * Mp + f * F;
-    const damp = m === 0 ? 1 : E;
+    const damp = m === 0 ? 1 : m === 1 || m === -1 ? E : E * E;
     sumB += sb * damp * sind(arg);
   }
   // Additive terms (Venus/Jupiter perturbations, flattening).
@@ -149,11 +216,15 @@ export function moonEphemeris(jde: number): MoonEphemeris {
     127 * sind(Lp - Mp) -
     115 * sind(Lp + Mp);
 
-  const lambda = normalizeDeg(Lp + sumL / 1e6);
+  // Nutation, main term only (the sun's apparent longitude includes the same
+  // one, so the elongation between the two stays consistent).
+  const omega = 125.04 - 1934.136 * T;
+  const lambda = normalizeDeg(Lp + sumL / 1e6 - 0.00478 * sind(omega));
   const beta = sumB / 1e6;
   const distanceKm = 385_000.56 + sumR / 1000;
   const parallax = asind(6378.14 / distanceKm);
-  const { ra, dec } = eclipticToEquatorial(lambda, beta, meanObliquity(T));
+  const epsilon = meanObliquity(T) + 0.00256 * cosd(omega);
+  const { ra, dec } = eclipticToEquatorial(lambda, beta, epsilon);
   return { lambda, beta, distanceKm, parallax, ra, dec };
 }
 
@@ -187,6 +258,11 @@ export function moonPosition(date: Date, loc: GeoLocation): MoonPosition {
 export function moonGeocentricAltitude(date: Date, loc: GeoLocation): number {
   const eph = moonEphemeris(toJulianEphemerisDay(date));
   return geocentricAltAz(eph, date, loc).altitude;
+}
+
+/** Local hour angle in degrees (not normalized); 0 at the upper transit. */
+export function moonHourAngle(date: Date, loc: GeoLocation): number {
+  return lmst(toJulianDay(date), loc.lng) - moonEphemeris(toJulianEphemerisDay(date)).ra;
 }
 
 /**

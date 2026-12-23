@@ -2,12 +2,12 @@ import { sunAltitude, sunEphemeris, sunPosition } from "./solar";
 import { HORIZONS_SUN_TOKYO, TOKYO } from "./__fixtures__/ephemeris";
 
 describe("solar", () => {
-  it("Meeus example 25.a: sun at 1992-10-13.0 TD", () => {
+  it("Meeus example 25.b (VSOP87): sun at 1992-10-13.0 TD", () => {
     const eph = sunEphemeris(2_448_908.5);
-    expect(eph.lambda).toBeCloseTo(199.90895, 3);
-    expect(eph.ra).toBeCloseTo(198.38083, 2);
-    expect(eph.dec).toBeCloseTo(-7.78507, 2);
-    expect(eph.distanceAU).toBeCloseTo(0.99766, 3);
+    expect(Math.abs(eph.lambda - 199.90606)).toBeLessThan(0.001);
+    expect(Math.abs(eph.ra - 198.37818)).toBeLessThan(0.002);
+    expect(Math.abs(eph.dec - -7.78387)).toBeLessThan(0.002);
+    expect(Math.abs(eph.distanceAU - 0.99761)).toBeLessThan(0.0001);
   });
 
   it("sun is due south and high at Tokyo solar noon", () => {

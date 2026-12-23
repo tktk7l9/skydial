@@ -170,6 +170,13 @@ describe("dashboard", () => {
     expect(dashes).toContain("—");
   });
 
+  it("shows a dash on a day without a moon transit", () => {
+    const { ctx } = mount({ time: new Date("2026-12-23T03:00:00Z"), location: TOKYO });
+    expect(row("月の南中")).toMatch(/^23:\d\d$/);
+    ctx.store.set({ time: new Date("2026-12-24T03:00:00Z") });
+    expect(row("月の南中")).toBe("—");
+  });
+
   it("shows when the moon never rises or never sets near the pole", () => {
     const { ctx } = mount({ time: new Date("2026-01-01T12:00:00Z"), location: TROMSO, utcOffsetMin: 60 });
     const notes = new Set<string>();

@@ -47,6 +47,27 @@ export const en = {
   illumination: "Illumination",
   moonAlwaysUp: "The moon stays up all day",
   moonAlwaysDown: "The moon stays below the horizon",
+
+  // Eclipses
+  eclipses: "Eclipses visible from here",
+  eclipseMoonPartial: "Partial lunar eclipse",
+  eclipseMoonTotal: "Total lunar eclipse",
+  eclipseSunPartial: "Partial solar eclipse",
+  eclipseSunAnnular: "Annular solar eclipse",
+  eclipseSunTotal: "Total solar eclipse",
+  eclipseVisible: "Visible",
+  eclipseTotality: "Totality",
+  eclipseAnnularity: "Annularity",
+  eclipseBelowHorizon: "Below the horizon",
+  eclipseMaximum: "Maximum",
+  eclipseDeepest: "Deepest while in the sky",
+  eclipseCovered: "Covered",
+  eclipseCoveredValue: "{area} of the disc (magnitude {mag})",
+  eclipseJump: "Go to this time",
+  eclipseNoMoon: "No lunar eclipse is visible from here in the next 25 years",
+  eclipseNoSun: "No solar eclipse is visible from here in the next 25 years",
+  eclipseSafety: "Never look at the sun without eclipse glasses, not even during an eclipse.",
+  eclipseNote: "Penumbral eclipses are left out. Times are good to about a minute.",
   noEvent: "—",
 
   // Phase names
@@ -102,7 +123,7 @@ export const en = {
   utcOffset: "UTC offset",
   utcOffsetDevice: "Device",
   accuracyNote:
-    "Positions are approximate (sun ~0.01°, moon ~0.3°) — for photography and daylight planning, not navigation.",
+    "Positions are approximate (sun ~0.01°, moon ~0.02°) — for photography and daylight planning, not navigation.",
 
   // House / insolation study
   houseChip: "House",
