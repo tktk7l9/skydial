@@ -7,18 +7,18 @@ import {
 import { moonDayEvents } from "./events";
 import { TOKYO, USNO_MOON_FIXTURES } from "./__fixtures__/ephemeris";
 
-// USNO rounds to the minute; the truncated series adds up to ~0.05° (≈ 2 min
-// near the horizon at mid-latitudes, more when the moon crosses obliquely).
-const TOLERANCE_S = 240;
+const TOLERANCE_S = 75; // USNO minute rounding (±30 s) + model differences
 
 describe("lunar ephemeris", () => {
   it("Meeus example 47.a: moon at 1992-04-12.0 TD", () => {
     const eph = moonEphemeris(2_448_724.5);
-    expect(eph.lambda).toBeCloseTo(133.162655, 1);
-    expect(Math.abs(eph.lambda - 133.162655)).toBeLessThan(0.02);
-    expect(Math.abs(eph.beta - -3.229126)).toBeLessThan(0.02);
-    expect(Math.abs(eph.distanceKm - 368_409.7)).toBeLessThan(50);
-    expect(eph.parallax).toBeCloseTo(0.99199, 3);
+    // Apparent longitude: the book's 133.162655° plus nutation (+0.004610°).
+    expect(Math.abs(eph.lambda - 133.167265)).toBeLessThan(0.0005);
+    expect(Math.abs(eph.beta - -3.229126)).toBeLessThan(0.0001);
+    expect(Math.abs(eph.distanceKm - 368_409.7)).toBeLessThan(0.5);
+    expect(eph.parallax).toBeCloseTo(0.99199, 5);
+    expect(eph.ra).toBeCloseTo(134.688470, 2);
+    expect(eph.dec).toBeCloseTo(13.768368, 2);
   });
 
   it("distance stays within the lunar orbit's physical range", () => {
@@ -100,6 +100,14 @@ describe("moonDayEvents vs USNO fixtures", () => {
       expect(gapMin).toBeGreaterThan(24 * 60 + 20);
       expect(gapMin).toBeLessThan(25 * 60 + 20);
     }
+  });
+
+  it("a day without a transit has none, instead of one at midnight", () => {
+    // Transits are 24h50m apart on average: here 2026-12-23 23:10 and 12-25 00:18 JST.
+    const day = (iso: string) => moonDayEvents(new Date(iso), TOKYO).transit;
+    expect(day("2026-12-22T15:00:00Z")?.time.toISOString()).toMatch(/^2026-12-23T14:/);
+    expect(day("2026-12-23T15:00:00Z")).toBeNull();
+    expect(day("2026-12-24T15:00:00Z")?.time.toISOString()).toMatch(/^2026-12-24T15:/);
   });
 
   it("Tromsø 2026-12-09: moon continuously below the horizon (USNO)", () => {

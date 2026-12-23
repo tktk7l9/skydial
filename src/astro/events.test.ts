@@ -5,7 +5,7 @@ import {
   findTransit,
   sunDayEvents,
 } from "./events";
-import { SUN_DAY_FIXTURES, USNO_SUN_FIXTURES } from "./__fixtures__/ephemeris";
+import { SUN_DAY_FIXTURES, TOKYO, USNO_SUN_FIXTURES } from "./__fixtures__/ephemeris";
 
 // The secondary API's twilights agree with USNO, but its rise/set run
 // ~60–120s early (see the fixture file header) — hence the loose tolerance.
@@ -119,10 +119,26 @@ describe("solver primitives", () => {
     }
   });
 
-  it("findTransit finds the sinusoid peak", () => {
-    const { time, altitude } = findTransit(wave, start, end);
-    expect(Math.abs(hours(time) - 6)).toBeLessThan(0.01);
-    expect(altitude).toBeCloseTo(1, 5);
+  it("findTransit finds where the hour angle passes zero, not the wrap at ±180°", () => {
+    // Zero at 6h, wrap from +180° to −180° at 18h.
+    const transit = findTransit((t) => 15 * (hours(t) - 6), wave, start, end);
+    expect(transit).not.toBeNull();
+    if (transit === null) return;
+    expect(Math.abs(hours(transit.time) - 6)).toBeLessThan(0.001);
+    expect(transit.altitude).toBeCloseTo(1, 5);
+  });
+
+  it("findTransit returns null for a window without a transit", () => {
+    expect(findTransit((t) => 14.5 * hours(t) + 1, wave, start, end)).toBeNull();
+  });
+
+  it("finds the next solar noon in a window that starts right after one", () => {
+    // In late December the sun takes 30 s more than 24 h from noon to noon.
+    const noon = sunDayEvents(new Date("2026-12-21T15:00:00Z"), TOKYO).solarNoon.time;
+    const next = sunDayEvents(new Date(noon.getTime() + 1000), TOKYO).solarNoon.time;
+    const seconds = (next.getTime() - noon.getTime()) / 1000 - 86_400;
+    expect(seconds).toBeGreaterThan(25);
+    expect(seconds).toBeLessThan(35);
   });
 
   it("sun rise/set threshold constant is -0.8333°", () => {

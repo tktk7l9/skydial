@@ -3,8 +3,9 @@
 // precision. Shared by the sun and the moon.
 
 import type { GeoLocation, RiseSetResult } from "./types";
-import { moonGeocentricAltitude, moonRiseSetThreshold } from "./lunar";
-import { sunAltitude } from "./solar";
+import { normalizeDeg180 } from "./angles";
+import { moonGeocentricAltitude, moonHourAngle, moonRiseSetThreshold } from "./lunar";
+import { sunAltitude, sunHourAngle } from "./solar";
 
 export type AltitudeFn = (t: Date) => number;
 /** Threshold may depend on time (the moon's parallax varies with distance). */
@@ -81,47 +82,31 @@ export function classifyRiseSet(
   return { kind: "normal", rise: rising[0] ?? null, set: setting[0] ?? null };
 }
 
-/** Time and altitude of the maximum within the window (golden-section search). */
+/**
+ * Upper transit: the first time in [start, end] at which the hour angle passes
+ * zero, or null. Not the time of the highest altitude, which for the moon is up
+ * to a few minutes away because its declination changes meanwhile.
+ */
 export function findTransit(
+  hourAngle: (t: Date) => number,
   altitude: AltitudeFn,
   start: Date,
   end: Date,
-): { time: Date; altitude: number } {
-  // Coarse scan to bracket the global maximum (the window may hold two local
-  // maxima for the sun near midnight at polar latitudes).
-  let bestMs = start.getTime();
-  let bestAlt = -Infinity;
-  for (let ms = start.getTime(); ms <= end.getTime(); ms += SCAN_STEP_MS) {
-    const a = altitude(new Date(ms));
-    if (a > bestAlt) {
-      bestAlt = a;
-      bestMs = ms;
+): { time: Date; altitude: number } | null {
+  const h = (ms: number): number => normalizeDeg180(hourAngle(new Date(ms)));
+  let prevMs = start.getTime();
+  let prevH = h(prevMs);
+  for (let ms = prevMs + SCAN_STEP_MS; ms <= end.getTime(); ms += SCAN_STEP_MS) {
+    const curH = h(ms);
+    // The wrap at the lower transit goes from +180 to −180, never upwards.
+    if (prevH < 0 && curH >= 0) {
+      const time = bisect(h, prevMs, ms);
+      return { time, altitude: altitude(time) };
     }
+    prevMs = ms;
+    prevH = curH;
   }
-  let lo = Math.max(start.getTime(), bestMs - SCAN_STEP_MS);
-  let hi = Math.min(end.getTime(), bestMs + SCAN_STEP_MS);
-  const phi = (Math.sqrt(5) - 1) / 2;
-  let x1 = hi - phi * (hi - lo);
-  let x2 = lo + phi * (hi - lo);
-  let f1 = altitude(new Date(x1));
-  let f2 = altitude(new Date(x2));
-  while (hi - lo > 1000) {
-    if (f1 < f2) {
-      lo = x1;
-      x1 = x2;
-      f1 = f2;
-      x2 = lo + phi * (hi - lo);
-      f2 = altitude(new Date(x2));
-    } else {
-      hi = x2;
-      x2 = x1;
-      f2 = f1;
-      x1 = hi - phi * (hi - lo);
-      f1 = altitude(new Date(x1));
-    }
-  }
-  const t = new Date(Math.round((lo + hi) / 2));
-  return { time: t, altitude: altitude(t) };
+  return null;
 }
 
 export interface SunDayEvents {
@@ -137,7 +122,11 @@ export interface SunDayEvents {
 
 export interface MoonDayEvents {
   riseSet: RiseSetResult;
-  /** Upper transit, or null when the moon stays below the horizon all day. */
+  /**
+   * Upper transit, or null when the moon stays below the horizon all day, or
+   * when it has none that day: transits are 24h50m apart on average, so about
+   * one day a month goes without.
+   */
   transit: { time: Date; altitude: number } | null;
 }
 
@@ -146,7 +135,7 @@ export function moonDayEvents(dayStart: Date, loc: GeoLocation): MoonDayEvents {
   const end = new Date(dayStart.getTime() + 24 * 3600 * 1000);
   const alt: AltitudeFn = (t) => moonGeocentricAltitude(t, loc);
   const riseSet = classifyRiseSet(alt, moonRiseSetThreshold, dayStart, end);
-  const transit = findTransit(alt, dayStart, end);
+  const transit = findTransit((t) => moonHourAngle(t, loc), alt, dayStart, end);
   return {
     riseSet,
     transit: riseSet.kind === "alwaysDown" ? null : transit,
@@ -162,9 +151,13 @@ export function sunDayEvents(dayStart: Date, loc: GeoLocation): SunDayEvents {
   const civil = twilight(CIVIL_TWILIGHT_ALTITUDE);
   const nautical = twilight(NAUTICAL_TWILIGHT_ALTITUDE);
   const astro = twilight(ASTRONOMICAL_TWILIGHT_ALTITUDE);
+  // Solar days last up to 30 s more than 24 h, so a window that starts right at
+  // noon (a far-away place in the device's time zone) may just miss the next one.
+  const noonEnd = new Date(end.getTime() + SCAN_STEP_MS);
+  const noon = findTransit((t) => sunHourAngle(t, loc), alt, dayStart, noonEnd);
   return {
     riseSet: classifyRiseSet(alt, () => SUN_RISE_SET_ALTITUDE, dayStart, end),
-    solarNoon: findTransit(alt, dayStart, end),
+    solarNoon: noon as { time: Date; altitude: number },
     civilDawn: civil.rising[0] ?? null,
     civilDusk: civil.setting[0] ?? null,
     nauticalDawn: nautical.rising[0] ?? null,

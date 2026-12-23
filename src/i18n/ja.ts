@@ -41,6 +41,27 @@ export const ja: Record<MsgKey, string> = {
   illumination: "輝面比",
   moonAlwaysUp: "月は一日中出ています",
   moonAlwaysDown: "月は一日中地平線の下です",
+
+  // Eclipses
+  eclipses: "この場所から見える日食・月食",
+  eclipseMoonPartial: "部分月食",
+  eclipseMoonTotal: "皆既月食",
+  eclipseSunPartial: "部分日食",
+  eclipseSunAnnular: "金環日食",
+  eclipseSunTotal: "皆既日食",
+  eclipseVisible: "見える時間",
+  eclipseTotality: "皆既の時間",
+  eclipseAnnularity: "金環の時間",
+  eclipseBelowHorizon: "地平線の下で見えない",
+  eclipseMaximum: "食の最大",
+  eclipseDeepest: "いちばん欠けて見える時刻",
+  eclipseCovered: "欠ける割合",
+  eclipseCoveredValue: "面積の{area}(食分 {mag})",
+  eclipseJump: "この日時に移動",
+  eclipseNoMoon: "25年以内に見える月食はありません",
+  eclipseNoSun: "25年以内に見える日食はありません",
+  eclipseSafety: "太陽は、日食の間も専用の日食グラスなしで見ないでください。",
+  eclipseNote: "半影月食は含みません。時刻の誤差は1分ほどです。",
   noEvent: "—",
 
   phaseNew: "新月",
@@ -89,7 +110,7 @@ export const ja: Record<MsgKey, string> = {
   utcOffset: "UTCオフセット",
   utcOffsetDevice: "端末に合わせる",
   accuracyNote:
-    "位置は概算です(太陽~0.01°・月~0.3°)。撮影・日照計画向けで、航海など高精度用途には使えません。",
+    "位置は概算です(太陽~0.01°・月~0.02°)。撮影・日照計画向けで、航海など高精度用途には使えません。",
 
   houseChip: "家",
   houseEdit: "編集",

@@ -21,6 +21,23 @@ export interface SunPosition extends SunEphemeris {
   apparentAltitude: number;
 }
 
+/**
+ * Pull of Venus (A, B), Jupiter (C) and the moon (D) on the earth, plus one
+ * long-period term (E), in degrees of solar longitude. From Meeus's earlier
+ * "Astronomical Formulae for Calculators" ch.18, which counts centuries from
+ * 1900; checked against Astronomy Engine (worst case 0.010° without, 0.005° with).
+ */
+function perturbations(jde: number): number {
+  const T = (jde - 2_415_020) / 36525;
+  return (
+    0.00134 * cosd(153.23 + 22_518.7541 * T) +
+    0.00154 * cosd(216.57 + 45_037.5082 * T) +
+    0.002 * cosd(312.69 + 32_964.3577 * T) +
+    0.00179 * sind(350.74 + 445_267.1142 * T - 0.00144 * T * T) +
+    0.00178 * sind(231.19 + 20.2 * T)
+  );
+}
+
 /** Geocentric apparent solar coordinates for a TT-based Julian day. */
 export function sunEphemeris(jde: number): SunEphemeris {
   const T = julianCenturies(jde);
@@ -31,7 +48,7 @@ export function sunEphemeris(jde: number): SunEphemeris {
     (1.914602 - 0.004817 * T - 0.000014 * T * T) * sind(M) +
     (0.019993 - 0.000101 * T) * sind(2 * M) +
     0.000289 * sind(3 * M);
-  const trueLongitude = L0 + C;
+  const trueLongitude = L0 + C + perturbations(jde);
   const trueAnomaly = M + C;
   const distanceAU =
     (1.000001018 * (1 - e * e)) / (1 + e * cosd(trueAnomaly));
@@ -61,4 +78,9 @@ export function sunAltitude(date: Date, loc: GeoLocation): number {
   const eph = sunEphemeris(toJulianEphemerisDay(date));
   const st = lmst(toJulianDay(date), loc.lng);
   return equatorialToHorizontal(eph, loc.lat, st).altitude;
+}
+
+/** Local hour angle in degrees (not normalized); 0 at solar noon. */
+export function sunHourAngle(date: Date, loc: GeoLocation): number {
+  return lmst(toJulianDay(date), loc.lng) - sunEphemeris(toJulianEphemerisDay(date)).ra;
 }

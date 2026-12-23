@@ -22,16 +22,20 @@ An alternative to Sun Surveyor / Sun Seeker with a refined, mobile-first UI. Sup
   WebGL is replaced by a fake renderer and 2D canvas by `src/test-utils/fakeCanvas.ts`; Leaflet runs for real.
   Tests that assert device-local clock times pin `TZ` (see `src/app.test.ts`) — CI runs in UTC.
 - Astronomy calculations are cross-checked against fixtures (`src/astro/__fixtures__/ephemeris.ts`, source comments required):
-  NOAA Solar Calculator, NAOJ Koyomi (国立天文台こよみ), USNO, JPL Horizons. Tolerance = sun ±1 min/±0.1°, moon ±5 min/±0.3°.
+  NOAA Solar Calculator, NAOJ Koyomi (国立天文台こよみ), USNO, JPL Horizons. Tolerance = sun and moon rise/set ±75 s (USNO rounds to the minute), eclipse contacts ±45 s (NAOJ, Astronomy Engine).
 - Solar irradiance calculations are cross-checked within 0.1% against pvlib-python-generated fixtures (`src/sunsim/__fixtures__/clearsky.ts`; the full generator script must be committed),
   together with physical invariants (south face at winter solstice > south face at summer solstice, direct irradiance on north-facing windows at winter solstice ≈ 0, etc.).
 - Always include edge cases: polar night/midnight sun (expressed by the `RiseSetResult` type), days with no moonrise/moonset (null), leap years, the date line.
 
 ## Sources for astronomy calculations
 
-- Sun: Meeus "Astronomical Algorithms" ch.25 low-precision formulas (error ~0.01°).
-- Moon: Meeus ch.47 truncated (main terms, target 0.3°) + geocentric parallax correction. Moon age/illuminated fraction from ch.48. New/full moons and solstices use
+- Sun: Meeus "Astronomical Algorithms" ch.25 low-precision formulas plus the five perturbation terms of his earlier
+  "Astronomical Formulae for Calculators" ch.18 (error ~0.005°).
+- Moon: Meeus ch.47, all terms of tables 47.A/47.B, plus nutation (error ~0.004°) + geocentric parallax correction. Do not drop terms:
+  eclipse contacts need them. Transits come from the hour angle, not from the highest altitude. Moon age/illuminated fraction from ch.48. New/full moons and solstices use
   a bisection solver on elongation/ecliptic longitude crossings (`src/astro/phaseevents.ts`).
+- Eclipses (`src/astro/eclipse.ts`): candidates from the mean lunations (Meeus ch.49/54), contacts from the app's own topocentric sun and
+  moon. The search takes tens of ms, so `src/ui/eclipseCard.ts` runs it after a pause and caches the answer; never call it from the 1 Hz rebuild.
 - Coordinate transforms and atmospheric refraction (Bennett) are in `src/astro/coords.ts`. Azimuth convention: N=0°, clockwise.
 
 ## Sources for solar irradiance calculations (sunsim/)

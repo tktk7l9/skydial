@@ -8,7 +8,7 @@ import { sunEphemeris } from "./solar";
 import { toJulianEphemerisDay } from "./julian";
 import { USNO_MOON_PHASES } from "./__fixtures__/ephemeris";
 
-const TOLERANCE_MIN = 10; // USNO minute precision + truncated-series error
+const TOLERANCE_MIN = 1; // USNO minute precision
 
 function expectWithin(actual: Date, expectedIso: string, label: string): void {
   const diffMin = Math.abs(actual.getTime() - Date.parse(expectedIso)) / 60_000;

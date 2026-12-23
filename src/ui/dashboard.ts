@@ -20,6 +20,7 @@ import type { AppState } from "../state/appState";
 import type { MsgKey } from "../i18n/keys";
 import type { AppCtx } from "../app";
 import { clear, el } from "./dom";
+import { createEclipseCard } from "./eclipseCard";
 import { buildTimeline } from "./timelineBar";
 import { createGpsControl } from "./gpsControl";
 
@@ -125,7 +126,15 @@ export function createDashboard(ctx: AppCtx): {
     ),
   );
   const content = el("div", {});
-  const root = el("div", {}, banner, content);
+  const eclipses = createEclipseCard(ctx);
+  const root = el(
+    "div",
+    {},
+    banner,
+    content,
+    eclipses.root,
+    el("p", { class: "footnote" }, ctx.tr("accuracyNote")),
+  );
   let cache: DayCache | null = null;
 
   function timeRow(label: string, value: string, cls = ""): HTMLElement {
@@ -293,8 +302,8 @@ export function createDashboard(ctx: AppCtx): {
         timeRow(ctx.tr("moonset"), fmtT(day.moon.riseSet.set)),
       );
     }
-    if (day.moon.transit !== null) {
-      moonTimes.append(timeRow(ctx.tr("moonTransit"), ctx.fmtTime(day.moon.transit.time)));
+    if (day.moon.riseSet.kind !== "alwaysDown") {
+      moonTimes.append(timeRow(ctx.tr("moonTransit"), fmtT(day.moon.transit?.time ?? null)));
     }
     moonTimes.append(
       timeRow(
@@ -309,8 +318,6 @@ export function createDashboard(ctx: AppCtx): {
       ),
     );
     content.append(el("div", { class: "card" }, el("h2", {}, ctx.tr("moon")), moonTimes));
-
-    content.append(el("p", { class: "footnote" }, ctx.tr("accuracyNote")));
   }
 
   return {
@@ -328,6 +335,7 @@ export function createDashboard(ctx: AppCtx): {
       // and offer the two ways to fix it (SHIG 32, 42).
       banner.hidden = s.locationSource !== "default";
       render(s, time, cache);
+      eclipses.update(s, time);
     },
   };
 }
