@@ -463,9 +463,11 @@ main.content.wide > * {
 
 .time-row {
   display: flex;
+  /* On narrow phones a long label ("Astronomical dawn") puts its time on the next line. */
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0 8px;
   min-height: 30px;
   border-bottom: 1px dashed var(--border);
   padding-bottom: 4px;
@@ -482,6 +484,7 @@ main.content.wide > * {
 }
 
 .time-row .val {
+  margin-inline-start: auto;
   font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
