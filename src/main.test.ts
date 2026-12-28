@@ -28,8 +28,14 @@ async function boot(): Promise<void> {
 }
 
 describe("entry point", () => {
-  beforeEach(() => localStorage.setItem("skydial:locale", "ja"));
+  beforeEach(() => {
+    localStorage.setItem("skydial:locale", "ja");
+    // The app's 1 Hz ticker is never stopped. On a slow run it fired after jsdom
+    // was gone ("document is not defined") and failed CI with every test green.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     delete (navigator as unknown as Record<string, unknown>).serviceWorker;
     document.body.replaceChildren();
